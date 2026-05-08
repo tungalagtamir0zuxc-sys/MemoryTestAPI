@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ой тогтоолтын тест</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      color: #111;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .game {
+      width: min(900px, 100%);
+      background: white;
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+      text-align: center;
+    }
+    h1 { margin: 0 0 10px; font-size: 32px; }
+    .subtitle { font-size: 18px; margin-bottom: 22px; color: #444; }
+    .timer {
+      font-size: 28px;
+      font-weight: bold;
+      margin: 14px 0 20px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 2px solid #111;
+      margin: 20px auto;
+      max-width: 720px;
+      background: white;
+    }
+    .cell {
+      height: 105px;
+      border: 1px solid #111;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 52px;
+      font-family: Georgia, serif;
+    }
+    input.cell-input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      text-align: center;
+      font-size: 42px;
+      font-family: Georgia, serif;
+      outline: none;
+    }
+    .correct { background: #d9f7d9; }
+    .wrong { background: #ffdcdc; }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 24px;
+      font-size: 18px;
+      cursor: pointer;
+      background: #111;
+      color: white;
+      margin: 8px;
+    }
+    button.secondary { background: #666; }
+    .hidden { display: none; }
+
+    .form-box {
+      max-width: 520px;
+      margin: 20px auto;
+      display: grid;
+      gap: 14px;
+      text-align: left;
+    }
+    label {
+      font-weight: bold;
+      color: #222;
+    }
+    input.info-input, select.info-input {
+      width: 100%;
+      margin-top: 6px;
+      border: 1px solid #bbb;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 17px;
+      outline: none;
+      background: #fff;
+    }
+    .small-note {
+      font-size: 14px;
+      color: #666;
+      line-height: 1.5;
+      margin-top: 4px;
+    }
+    .send-status {
+      margin-top: 12px;
+      font-size: 15px;
+      color: #555;
+    }
+
+    .score-box {
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: 14px;
+      background: #f1f1f1;
+      font-size: 22px;
+      line-height: 1.5;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      font-size: 18px;
+    }
+    th, td {
+      border: 1px dotted #777;
+      padding: 12px;
+    }
+    th { background: #eee; }
+    @media (max-width: 600px) {
+      .game { padding: 18px; }
+      .cell { height: 72px; font-size: 36px; }
+      input.cell-input { font-size: 30px; }
+      h1 { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game">
+    <section id="startScreen">
+      <h1>Ой тогтоолтын тест</h1>
+      <p class="subtitle">Тоонуудыг 30 секунд ажиглаад, дараа нь санаж бичээрэй.</p>
+
+      <div class="form-box">
+        <label>
+          Нас
+          <input id="ageInput" class="info-input" type="number" min="5" max="99" placeholder="Жишээ: 18" required />
+        </label>
+
+        <label>
+          Хүйс
+          <select id="genderInput" class="info-input" required>
+            <option value="">Сонгоно уу</option>
+            <option value="Эмэгтэй">Эмэгтэй</option>
+            <option value="Эрэгтэй">Эрэгтэй</option>
+            <option value="Хариулахгүй">Хариулахгүй</option>
+          </select>
+        </label>
+
+        <p class="small-note">
+          Таны нас, хүйс болон тестийн үр дүн судалгааны/сургалтын зорилгоор Google Sheet-д хадгалагдана.
+          Нэр авахгүй.
+        </p>
+      </div>
+
+      <button onclick="startGame()">Эхлэх</button>
+      <p id="startError" class="small-note" style="color:#b91c1c;"></p>
+    </section>
+
+    <section id="memorizeScreen" class="hidden">
+      <h1>Тоонуудыг тогтоогоорой</h1>
+      <div class="timer">Үлдсэн хугацаа: <span id="timeLeft">30</span> сек</div>
+      <div class="grid" id="numberGrid"></div>
+    </section>
+
+    <section id="recallScreen" class="hidden">
+      <h1>Санасан тоонуудаа бичээрэй</h1>
+      <p class="subtitle">Зөвхөн зөв тоо ба зөв байрлалыг оноонд тооцно.</p>
+      <div class="grid" id="inputGrid"></div>
+      <button onclick="checkAnswers()">Хариу шалгах</button>
+      <button class="secondary" onclick="resetGame()">Дахин эхлэх</button>
+    </section>
+
+    <section id="resultScreen" class="hidden">
+      <h1>Үр дүн</h1>
+      <div class="grid" id="resultGrid"></div>
+      <div class="score-box" id="scoreBox"></div>
+      <p id="sendStatus" class="send-status"></p>
+      <table>
+        <thead>
+          <tr>
+            <th>Зөв сэргээн санасан тоо</th>
+            <th>Шкал</th>
+            <th>Түвшин</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>0 - 2</td><td>1</td><td>Маш хангалтгүй</td></tr>
+          <tr><td>3 - 5</td><td>2</td><td>Хангалтгүй</td></tr>
+          <tr><td>6 - 8</td><td>3</td><td>Дундаж</td></tr>
+          <tr><td>9 - 11</td><td>4</td><td>Өндөр</td></tr>
+          <tr><td>12</td><td>5</td><td>Маш өндөр</td></tr>
+        </tbody>
+      </table>
+      <button onclick="resetGame()">Дахин тоглох</button>
+    </section>
+  </div>
+
+  <script>
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw5pGMBYm1ZXc2ABOn5UzCZCPglx-uDygeZvuu6r-mPpw9EMFxxzsRIVTJh8xZpVl4E7Q/exec";
+
+    const numbers = [15, 39, 87, 23, 94, 65, 79, 46, 83, 19, 94, 52];
+    let timer;
+    let timeLeft = 30;
+    let participant = { age: "", gender: "" };
+    let resultSubmitted = false;
+
+    function showScreen(id) {
+      document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function buildNumberGrid() {
+      const grid = document.getElementById('numberGrid');
+      grid.innerHTML = '';
+      numbers.forEach(num => {
+        const div = document.createElement('div');
+        div.className = 'cell';
+        div.textContent = num;
+        grid.appendChild(div);
+      });
+    }
+
+    function buildInputGrid() {
+      const grid = document.getElementById('inputGrid');
+      grid.innerHTML = '';
+      numbers.forEach((_, index) => {
+        const div = document.createElement('div');
+        div.className = 'cell';
+        const input = document.createElement('input');
+        input.className = 'cell-input';
+        input.type = 'number';
+        input.inputMode = 'numeric';
+        input.id = `answer-${index}`;
+        div.appendChild(input);
+        grid.appendChild(div);
+      });
+    }
+
+    function startGame() {
+      const age = document.getElementById('ageInput').value.trim();
+      const gender = document.getElementById('genderInput').value;
+      const error = document.getElementById('startError');
+
+      if (!age || Number(age) < 5 || Number(age) > 99) {
+        error.textContent = "Насаа зөв оруулна уу.";
+        return;
+      }
+
+      if (!gender) {
+        error.textContent = "Хүйсээ сонгоно уу.";
+        return;
+      }
+
+      error.textContent = "";
+      participant = { age, gender };
+      resultSubmitted = false;
+
+      timeLeft = 30;
+      document.getElementById('timeLeft').textContent = timeLeft;
+      buildNumberGrid();
+      showScreen('memorizeScreen');
+
+      timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById('timeLeft').textContent = timeLeft;
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          buildInputGrid();
+          showScreen('recallScreen');
+          setTimeout(() => document.getElementById('answer-0').focus(), 100);
+        }
+      }, 1000);
+    }
+
+    function getLevel(score) {
+      if (score <= 2) return { scale: 1, level: 'Маш хангалтгүй' };
+      if (score <= 5) return { scale: 2, level: 'Хангалтгүй' };
+      if (score <= 8) return { scale: 3, level: 'Дундаж' };
+      if (score <= 11) return { scale: 4, level: 'Өндөр' };
+      return { scale: 5, level: 'Маш өндөр' };
+    }
+
+    function checkAnswers() {
+      let score = 0;
+      const resultGrid = document.getElementById('resultGrid');
+      resultGrid.innerHTML = '';
+
+      numbers.forEach((num, index) => {
+        const userValue = document.getElementById(`answer-${index}`).value.trim();
+        const isCorrect = Number(userValue) === num;
+        if (isCorrect) score++;
+
+        const div = document.createElement('div');
+        div.className = `cell ${isCorrect ? 'correct' : 'wrong'}`;
+        div.innerHTML = `<div><strong>${num}</strong><br><small>Таны: ${userValue || '-'}</small></div>`;
+        resultGrid.appendChild(div);
+      });
+
+      const result = getLevel(score);
+      document.getElementById('scoreBox').innerHTML =
+        `Зөв сэргээн санасан тоо: <strong>${score}/12</strong><br>` +
+        `Шкал: <strong>${result.scale}</strong><br>` +
+        `Түвшин: <strong>${result.level}</strong>`;
+
+      showScreen('resultScreen');
+
+      submitResult(score, result);
+    }
+
+    function submitResult(score, result) {
+      if (resultSubmitted) return;
+      resultSubmitted = true;
+
+      const statusEl = document.getElementById('sendStatus');
+      statusEl.textContent = "Үр дүнг хадгалж байна...";
+
+      const answers = numbers.map((num, index) => {
+        const userValue = document.getElementById(`answer-${index}`).value.trim();
+        return {
+          index: index + 1,
+          correctNumber: num,
+          userAnswer: userValue || "",
+          isCorrect: Number(userValue) === num
+        };
+      });
+
+      const payload = {
+        game: "Ой тогтоолтын тест",
+        age: participant.age,
+        gender: participant.gender,
+        score: score,
+        totalQuestions: numbers.length,
+        scale: result.scale,
+        level: result.level,
+        answers: JSON.stringify(answers),
+        submittedAt: new Date().toISOString()
+      };
+
+      fetch(GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify(payload)
+      })
+      .then(() => {
+        statusEl.textContent = "Үр дүн Google Sheet рүү илгээгдлээ.";
+      })
+      .catch(() => {
+        statusEl.textContent = "Үр дүн илгээхэд алдаа гарлаа. Apps Script URL болон deploy тохиргоогоо шалгана уу.";
+      });
+    }
+
+    function resetGame() {
+      clearInterval(timer);
+      timeLeft = 30;
+      resultSubmitted = false;
+      const statusEl = document.getElementById('sendStatus');
+      if (statusEl) statusEl.textContent = "";
+      showScreen('startScreen');
+    }
+  </script>
+</body>
+</html>
